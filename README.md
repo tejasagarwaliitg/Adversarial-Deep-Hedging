@@ -6,9 +6,41 @@ A 0.02 delta band reduced futures orders by **89.2%** and estimated fees by **46
 
 **Research question.** Can an adversarially trained hedge control the worst intraday losses after fees, and what changes if we skip small orders?
 
+## How I got here
+
+### 1. Why did a delta hedge lose money?
+
+I started by selling a European call in a simulator and buying enough of the underlying to offset its Black–Scholes delta. I expected a small hedging error. What surprised me was how much of the loss came from trading. In an early 50-interval experiment, the average net loss was ₹84.92 per unit and average fees were ₹85.01. Even when the price model was right, following every change in delta was expensive.
+
+### 2. Could a recurrent network learn when to trade?
+
+I generated 1,000 price paths with geometric Brownian motion (GBM). That kept the market assumptions familiar while I changed the trading rule. Instead of learning a hedge from scratch, the network learned a correction to Black–Scholes delta. Feeding the previous holding back into the next decision made the policy recurrent. Two traders looking at the same price might reasonably trade different amounts if they already hold different positions.
+
+### 3. Would harder training paths make a better hedger?
+
+I froze a trained market generator, sampled 10,000 paths from it and trained a separate RNN on that fixed dataset. I called it the *More Experienced Hedger*. On the same 10,000 fresh GBM paths, its average loss in the worst 5% of cases was ₹572.87 per unit, compared with ₹209.23 for the smaller GBM-trained RNN. Both the training distribution and the sample count changed, so I couldn't attribute the difference to either alone.
+
+That result changed the question. **What if the market generator could respond to the hedge as it learned?**
+
+These early figures come from a separate 50-interval prototype with a flat 10 bp fee. The code and weights published here cover the intraday experiment below. Its costs and time horizon differ, so the two sets of numbers are not directly comparable.
+
+### 4. From a fixed dataset to an adversarial game
+
+[Hirano, Minami and Imajo (2023), sections 4–6](https://arxiv.org/pdf/2307.13217) gave me a way to formulate that question. At each minute, the generator uses the last price, its memory and fresh noise to produce the next price. The hedger sees only information available when it trades. The generator tries to increase losses in the worst 5% of paths, and the hedger tries to reduce them. I kept the paper's five hedger updates per generator update and its use of Brownian validation paths to select a checkpoint.
+
+## Adapting the paper to NIFTY and a 24 GB Mac
+
+| Constraint | Decision | Consequence |
+|---|---|---|
+| Two sessions of minute quotes | Reserve 4 and 5 February 2026 for separate replays. Generate all training paths synthetically. | The replays check execution on observed prices. Two days cannot establish reliable historical tail risk. |
+| The call expired on 10 February | Trade from 09:16 to 15:30 over 374 intervals. Keep four and three full trading sessions respectively on the option clock at close. | Buy back the option at its observed closing quote. Simulated buybacks use a zero-rate Black mark at 20% volatility, introducing a pricing assumption. |
+| Futures trade in whole lots | Hedge 100 short call lots with monthly futures. Charge order-level fees and taxes and test a 0.02 delta band. | Skipping trades saves fees but leaves some exposure between adjustments. |
+| 24 GB unified memory | Score paths in chunks of 1,000. Identify the worst 5% across each full update batch, then recompute only those paths for gradients. | The backward pass keeps far fewer price histories in memory while preserving the batch-wide tail selection. |
+| Local training time | Keep 50,000 paths per epoch and run 100 epochs instead of the paper's 5,000 for European calls. | At roughly 14 seconds per epoch, the published budget would take about 20 hours on this setup. I saved both the best validation checkpoint and the last one. |
+
 ## Training
 
-I adapted the generator–hedger game of [Hirano et al.](https://arxiv.org/abs/2307.13217) to a short position in 100 NIFTY weekly calls. Each day starts flat and ends flat. A recurrent market generates prices. A separate network learns a correction to analytic delta using moneyness, remaining time and its previous executed position. The two networks take opposite sides of the same 95% CVaR objective.
+The [hedger](hedging/models.py) uses moneyness, analytic delta, remaining time and the previous executed position. The [training loop](nifty.py) optimizes 95% CVaR after [trading costs](hedging/india.py).
 
 The run completed **100 epochs**, covering **5 million generated training paths**, 500 hedger updates and 100 generator updates. Each epoch reused the same 20 validation sets of 10,000 Brownian paths. Epoch **2** minimized validation loss at 21.69 INR per unit. Epoch 100 scored 39.33. The selected pair is stored as hedger.weights.h5 and generator.weights.h5. The epoch100 files contain the final pair.
 
