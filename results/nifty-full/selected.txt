@@ -1,0 +1,1 @@
+epoch=2 validation=21.68955421447754
