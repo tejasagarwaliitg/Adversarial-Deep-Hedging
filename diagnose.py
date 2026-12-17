@@ -1,3 +1,4 @@
+# Cross-evaluate frozen generators and policies to check transfer.
 """Compare frozen intraday policies on common unseen draws. No training or market data."""
 import csv
 from pathlib import Path

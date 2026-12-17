@@ -1,3 +1,4 @@
+# Start flat each day and use the previous futures position for the next price move.
 """Frozen model, one independent portfolio per day, no overnight inventory."""
 import argparse
 import csv

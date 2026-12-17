@@ -189,3 +189,10 @@ The historical ledger test skips when private data are absent. For fresh trainin
 
 
 To regenerate [daily results](comparison.csv) with licensed quotes, run `python compare.py --data data`. The synthetic comparison needs no private files.
+
+
+## Why the More Experienced Hedger struggled
+
+Across both unbanded replays the model earned ₹2,52,668 gross, but fees of ₹3,88,840 left a net loss of ₹1,36,172. It traded 1,668 futures lots across 560 orders, compared with ADH’s 474 lots across 259 orders. The band reduced its order count to 137, but it still traded 1,176 lots and lost ₹13,971 after costs.
+
+A plausible explanation is poor transfer from a single frozen training generator and a 50-step simulator with proportional fees to a 374-step grid with integer lots and order-level costs. Even with the band, its 95% CVaR exceeded ADH’s on GBM (₹77.88 versus ₹18.10 per unit) and against the selected ADH generator (₹224.33 versus ₹136.96). The experiment measures the turnover and transfer gap. It cannot isolate the effect of the training generator, time grid or fee model.

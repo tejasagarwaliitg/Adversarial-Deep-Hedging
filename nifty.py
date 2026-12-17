@@ -1,3 +1,4 @@
+# Select the tail across the full batch before recomputing it with gradients.
 """Train the intraday game without reading either historical session."""
 import argparse
 import csv

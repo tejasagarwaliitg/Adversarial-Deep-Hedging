@@ -1,3 +1,4 @@
+# Pair paths and checkpoint weights across bands to isolate execution effects.
 """Paired execution experiment on frozen NIFTY checkpoints."""
 from pathlib import Path
 import numpy as np

@@ -1,3 +1,4 @@
+# Use the same quote grid, fills and fees to compare all frozen policies.
 """Evaluate four frozen policies with identical execution. No fitting or model selection."""
 import argparse
 import csv

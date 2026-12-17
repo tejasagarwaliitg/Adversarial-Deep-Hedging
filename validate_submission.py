@@ -1,3 +1,4 @@
+# Verify the checkpoint against the training log before testing on fresh draws.
 """Verify the 100-epoch run and evaluate both saved policies on new common paths."""
 from pathlib import Path
 import csv
