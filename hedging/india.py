@@ -1,3 +1,4 @@
+# Compute options charges on premium turnover and futures charges on contract turnover.
 """February 2026 NIFTY intraday extension. Monetary inputs are rupees."""
 import math
 import tensorflow as tf

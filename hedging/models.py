@@ -1,3 +1,4 @@
+# The hedge recurs through executed inventory. The market generator carries separate price and hidden state.
 """Workbook cells 38, 56 and 57. The previous holding supplies recurrence."""
 import tensorflow as tf
 from tensorflow.keras import layers, models
